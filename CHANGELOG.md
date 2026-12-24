@@ -2,6 +2,10 @@
 
 Une entrée par version ; une version par commit (tools/build/version.php, docs/guide-developpeur.md).
 
+## 2.10.0 — 2026-12-24
+
+- Yume Novel 2.10.0 : tomes bonus « 14+ », « 14++ » et numéros intermédiaires (16,5) dans tous les formulaires de l’équipe, compatibilité avec WordPress 7.2 (lien « Lire en ligne » des annonces)
+
 ## 2.10.0-dev.2 — 2026-12-24
 
 - Tomes bonus : le numéro d’un tome accepte un suffixe « + », « ++ » ou « +++ » (14+, 14++) en plus des numéros intermédiaires (16,5) dans « Nouveau tome », « Modifier le tome », le formulaire de publication et l’administration ; ordre 14, 14+, 14++, 15 partout ; adresses tome-14-plus et tome-14-plus-plus ; un tome bonus n’est jamais confondu avec le tome principal (doublons, MangaDex, statistiques)
