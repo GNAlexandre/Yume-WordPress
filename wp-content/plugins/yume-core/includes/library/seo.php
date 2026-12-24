@@ -97,17 +97,21 @@ function image_seo( int $post_id ): string {
 }
 
 /**
- * Nombre (position) d'un tome ou d'un chapitre, ou null.
+ * Position d'un tome ou d'un chapitre (nombre ; texte pour un tome bonus, « 14+ »), ou null.
  *
  * @param int $post_id ID.
- * @return int|float|null
+ * @return int|float|string|null
  */
 function position_seo( int $post_id ) {
 	$numero = get_post_meta( $post_id, 'yume_numero', true );
 	if ( ! is_numeric( $numero ) ) {
 		return null;
 	}
-	$numero = (float) $numero;
+	$numero  = (float) $numero;
+	$suffixe = function_exists( 'yume_suffixe_tome' ) ? yume_suffixe_tome( $post_id ) : '';
+	if ( '' !== $suffixe ) {
+		return yume_texte_numero_tome( $numero, $suffixe );
+	}
 	return floor( $numero ) === $numero ? (int) $numero : $numero;
 }
 

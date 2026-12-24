@@ -152,7 +152,7 @@ function routes(): void {
 					'enum'    => array_keys( yume_natures_tome() ),
 				),
 				'numero'           => array(
-					'description' => __( 'Numéro (ex. 9 ou 26,5).', 'yume-core' ),
+					'description' => __( 'Numéro (ex. 9, 26,5 ou 14+).', 'yume-core' ),
 					'type'        => array( 'number', 'string' ),
 				),
 				'titre'            => array(

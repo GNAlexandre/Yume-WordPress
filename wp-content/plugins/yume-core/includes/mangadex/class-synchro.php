@@ -654,7 +654,8 @@ final class Synchro {
 				continue;
 			}
 			$sien = self::numero( (string) get_post_meta( $tome->ID, 'yume_numero', true ) );
-			if ( $sien === $numero ) {
+			// Un tome bonus (14+) n'est jamais le volume MangaDex de même nombre (14).
+			if ( $sien === $numero && '' === yume_suffixe_tome( (int) $tome->ID ) ) {
 				if ( 'publish' !== $tome->post_status && ! isset( $this->tomes_a_publier[ (int) $tome->ID ] ) ) {
 					// Tome créé par la synchronisation, ou par l'équipe au planning (« Nouveau tome »)
 					// et jamais publié : il sort avec son premier chapitre. Un tome déjà paru puis

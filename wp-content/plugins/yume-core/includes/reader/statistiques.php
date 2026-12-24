@@ -76,10 +76,11 @@ function plan_de_lecture( array $oeuvres ): array {
 	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery
 	$tomes = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT p.ID, p.menu_order, p.post_date, CAST(mo.meta_value AS UNSIGNED) AS oeuvre, mn.meta_value AS numero
+			"SELECT p.ID, p.menu_order, p.post_date, CAST(mo.meta_value AS UNSIGNED) AS oeuvre, mn.meta_value AS numero, ms.meta_value AS suffixe
 			FROM {$wpdb->posts} p
 			INNER JOIN {$wpdb->postmeta} mo ON mo.post_id = p.ID AND mo.meta_key = 'yume_oeuvre_id'
 			LEFT JOIN {$wpdb->postmeta} mn ON mn.post_id = p.ID AND mn.meta_key = 'yume_numero'
+			LEFT JOIN {$wpdb->postmeta} ms ON ms.post_id = p.ID AND ms.meta_key = 'yume_numero_suffixe'
 			WHERE p.post_type = 'yume_tome' AND p.post_status = 'publish' AND CAST(mo.meta_value AS UNSIGNED) IN ($marques)",
 			$oeuvres
 		),
@@ -128,7 +129,7 @@ function plan_de_lecture( array $oeuvres ): array {
 		return 0 !== $cmp ? $cmp : ( $a['id'] <=> $b['id'] );
 	};
 	$trier_tomes     = static function ( array $a, array $b ): int {
-		$cmp = comparer_numeros( numero_tri( $a['numero'] ), numero_tri( $b['numero'] ) );
+		$cmp = comparer_numeros( \Yume\Core\Core\tri_numero_tome( $a['numero'], $a['suffixe'] ), \Yume\Core\Core\tri_numero_tome( $b['numero'], $b['suffixe'] ) );
 		if ( 0 === $cmp ) {
 			$cmp = (int) $a['menu_order'] <=> (int) $b['menu_order'];
 		}

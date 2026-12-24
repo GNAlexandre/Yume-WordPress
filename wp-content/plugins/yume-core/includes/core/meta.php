@@ -538,6 +538,12 @@ function definitions_meta(): array {
 				'description' => __( 'Numéro du tome (ex. 9, 26.5).', 'yume-core' ),
 				'sanitize'    => __NAMESPACE__ . '\\san_nombre',
 			),
+			'yume_numero_suffixe'   => array(
+				'type'        => 'string',
+				'description' => __( 'Suffixe du numéro d’un tome bonus : « + » (tome 14+), « ++ » (tome 14++), « +++ » ou vide.', 'yume-core' ),
+				'sanitize'    => __NAMESPACE__ . '\\san_suffixe_tome',
+				'default'     => '',
+			),
 			'yume_nature'           => array(
 				'type'        => 'string',
 				'description' => __( 'Nature : tome, arc, ex, bonus, chapitres.', 'yume-core' ),

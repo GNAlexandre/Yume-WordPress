@@ -165,13 +165,13 @@ function tomes_equipe( array $filtres, int $page = 1 ): array {
 		if ( ! $oeuvre || 'yume_oeuvre' !== get_post_type( $oeuvre ) || 'trash' === get_post_status( $oeuvre ) ) {
 			continue;
 		}
-		$numero = get_post_meta( $tome->ID, 'yume_numero', true );
-		$nb     = $chapitres[ (int) $tome->ID ] ?? array(
+		$tri   = yume_tri_tome( (int) $tome->ID );
+		$nb    = $chapitres[ (int) $tome->ID ] ?? array(
 			'publies'    => 0,
 			'attente'    => 0,
 			'programmes' => 0,
 		);
-		$ligne  = array(
+		$ligne = array(
 			'id'         => (int) $tome->ID,
 			'oeuvre'     => $oeuvre,
 			'libelle'    => yume_libelle_tome( (int) $tome->ID ),
@@ -182,7 +182,7 @@ function tomes_equipe( array $filtres, int $page = 1 ): array {
 			'date_cible' => (string) get_post_meta( $tome->ID, 'yume_date_cible', true ),
 			'heure'      => (string) get_post_meta( $tome->ID, 'yume_heure_cible', true ),
 			'ex'         => 'ex' === get_post_meta( $tome->ID, 'yume_nature', true ),
-			'numero'     => is_numeric( $numero ) ? (float) $numero : PHP_FLOAT_MAX,
+			'numero'     => $tri ?? PHP_FLOAT_MAX,
 			'ordre'      => (int) $tome->menu_order,
 			'publies'    => (int) $nb['publies'],
 			'attente'    => (int) $nb['attente'],

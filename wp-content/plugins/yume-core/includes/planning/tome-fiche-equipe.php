@@ -253,17 +253,7 @@ function formulaire_nouveau_tome( array $membres, ?array $retour, int $oeuvre_id
 	$html .= '</div><div class="yn-team__grille">';
 	$html .= champ_select( 'yn-nt-oeuvre', 'oeuvre_id', __( 'Œuvre', 'yume-core' ), $oeuvres, $choisie, array( 'required' => true ) );
 	$html .= champ_select( 'yn-nt-nature', 'nature', __( 'Nature', 'yume-core' ), yume_natures_tome(), $val( 'nature', 'tome' ) );
-	$html .= champ_saisie(
-		'yn-nt-numero',
-		'numero',
-		__( 'Numéro', 'yume-core' ),
-		$val( 'numero' ),
-		'number',
-		array(
-			'min'  => 0,
-			'step' => 'any',
-		)
-	);
+	$html .= champ_numero_tome( 'yn-nt-numero', $val( 'numero' ) );
 	$html .= champ_saisie( 'yn-nt-titre', 'titre', __( 'Titre (facultatif)', 'yume-core' ), $val( 'titre' ), 'text', array( 'maxlength' => 150 ) );
 	$html .= champ_select( 'yn-nt-etape', 'etape', __( 'Étape de départ', 'yume-core' ), $depart, $val( 'etape', 'a_faire' ) );
 	$html .= '</div></section>';
@@ -371,7 +361,31 @@ function adresse_apres_ajout( array $retour ): string {
  */
 
 /**
- * Numéro d'un tome à afficher dans un champ nombre (« 9 », « 26.5 »), ou ''.
+ * Champ « Numéro » d'un tome : un nombre, suivi au besoin de « + » pour un tome bonus.
+ *
+ * Champ texte et non « number » : les navigateurs refusent « 14+ » dans un champ nombre.
+ *
+ * @param string $id     Identifiant du champ.
+ * @param string $valeur Valeur (« 9 », « 26.5 », « 14+ »).
+ */
+function champ_numero_tome( string $id, string $valeur ): string {
+	return champ_saisie(
+		$id,
+		'numero',
+		__( 'Numéro', 'yume-core' ),
+		str_replace( '.', ',', $valeur ),
+		'text',
+		array(
+			'pattern'     => \Yume\Core\Core\MOTIF_NUMERO_TOME,
+			'maxlength'   => 12,
+			'title'       => __( 'Un nombre, suivi au besoin de + pour un tome bonus : 14, 16,5, 14+ ou 14++.', 'yume-core' ),
+			'placeholder' => __( 'Ex. : 14, 16,5 ou 14+', 'yume-core' ),
+		)
+	);
+}
+
+/**
+ * Numéro d'un tome ou d'un chapitre à afficher dans un champ (« 9 », « 26.5 »), ou ''.
  *
  * @param mixed $numero Méta yume_numero.
  */
@@ -400,7 +414,7 @@ function valeurs_tome( int $id ): array {
 	return array(
 		'oeuvre_id'        => (string) (int) $meta( 'yume_oeuvre_id' ),
 		'nature'           => '' !== (string) $meta( 'yume_nature' ) ? (string) $meta( 'yume_nature' ) : 'tome',
-		'numero'           => numero_champ( $meta( 'yume_numero' ) ),
+		'numero'           => numero_champ( $meta( 'yume_numero' ) ) . yume_suffixe_tome( $id ),
 		'titre'            => sous_titre_tome( $id ),
 		'responsables'     => norm_responsables( $meta( 'yume_responsables' ) ),
 		'date_cible'       => (string) $meta( 'yume_date_cible' ),
@@ -540,7 +554,7 @@ function modifier_tome( int $id, array $saisie, ?array $couverture, int $user_id
 			return $liens[ $cle ];
 		}
 	}
-	$double = tome_en_double( $identite['oeuvre_id'], $identite['nature'], $identite['numero'], $identite['titre'], $id );
+	$double = tome_en_double( $identite['oeuvre_id'], $identite['nature'], $identite['numero'], $identite['titre'], $id, $identite['suffixe'] );
 	if ( $double ) {
 		return erreur(
 			'yume_tome_existe',
@@ -585,6 +599,7 @@ function modifier_tome( int $id, array $saisie, ?array $couverture, int $user_id
 		'oeuvre_id' => (int) get_post_meta( $id, 'yume_oeuvre_id', true ),
 		'nature'    => '' !== (string) get_post_meta( $id, 'yume_nature', true ) ? (string) get_post_meta( $id, 'yume_nature', true ) : 'tome',
 		'numero'    => is_numeric( get_post_meta( $id, 'yume_numero', true ) ) ? round( (float) get_post_meta( $id, 'yume_numero', true ), 3 ) : null,
+		'suffixe'   => yume_suffixe_tome( $id ),
 		'titre'     => sous_titre_tome( $id ),
 	);
 	if ( $avant !== $identite ) {
@@ -595,11 +610,16 @@ function modifier_tome( int $id, array $saisie, ?array $couverture, int $user_id
 		} else {
 			update_post_meta( $id, 'yume_numero', $identite['numero'] );
 		}
+		if ( '' === $identite['suffixe'] ) {
+			delete_post_meta( $id, 'yume_numero_suffixe' );
+		} else {
+			update_post_meta( $id, 'yume_numero_suffixe', $identite['suffixe'] );
+		}
 		$maj_post = wp_update_post(
 			wp_slash(
 				array(
 					'ID'         => $id,
-					'post_title' => titre_tome_planning( $identite['oeuvre_id'], $identite['nature'], $identite['numero'], $identite['titre'] ),
+					'post_title' => titre_tome_planning( $identite['oeuvre_id'], $identite['nature'], $identite['numero'], $identite['titre'], $identite['suffixe'] ),
 				)
 			),
 			true
@@ -2111,17 +2131,7 @@ function formulaire_tome( int $id, ?array $retour, ?array $etat = null ): string
 	$html .= '<section class="yn-card yn-team__ajout" aria-labelledby="yn-tome-identite"><h3 class="yn-label" id="yn-tome-identite">' . esc_html__( 'Le tome', 'yume-core' ) . '</h3><div class="yn-team__grille">';
 	$html .= champ_select( 'yn-tome-oeuvre', 'oeuvre_id', __( 'Œuvre', 'yume-core' ), choix_oeuvres( __( '— Choisir une œuvre —', 'yume-core' ) ), $val( 'oeuvre_id' ), array( 'required' => true ) );
 	$html .= champ_select( 'yn-tome-nature', 'nature', __( 'Nature', 'yume-core' ), yume_natures_tome(), $val( 'nature' ) );
-	$html .= champ_saisie(
-		'yn-tome-numero',
-		'numero',
-		__( 'Numéro', 'yume-core' ),
-		str_replace( ',', '.', $val( 'numero' ) ),
-		'number',
-		array(
-			'min'  => 0,
-			'step' => 'any',
-		)
-	);
+	$html .= champ_numero_tome( 'yn-tome-numero', $val( 'numero' ) );
 	$html .= champ_saisie( 'yn-tome-titre', 'titre', __( 'Titre (facultatif)', 'yume-core' ), $val( 'titre' ), 'text', array( 'maxlength' => 150 ) );
 	// Chapitres prévus et rythme : valables quel que soit l'état du tome (relevés aussi à l'ajout de chapitres).
 	$rythme_tome = is_array( $s['rythme'] ?? null ) ? $s['rythme'] : array();

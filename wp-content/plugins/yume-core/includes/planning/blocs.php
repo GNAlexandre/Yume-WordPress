@@ -1280,7 +1280,7 @@ function rendu_oeuvre_planning( array $attributs, $bloc = null ): string {
 				return '' === $a['date_cible'] ? 1 : -1;
 			}
 			$cmp = strcmp( $a['date_cible'], $b['date_cible'] );
-			return 0 !== $cmp ? $cmp : ( ( $a['numero'] ?? 0 ) <=> ( $b['numero'] ?? 0 ) );
+			return 0 !== $cmp ? $cmp : ( ( $a['tri'] ?? $a['numero'] ?? 0 ) <=> ( $b['tri'] ?? $b['numero'] ?? 0 ) );
 		}
 	);
 	$l     = array_shift( $lignes );

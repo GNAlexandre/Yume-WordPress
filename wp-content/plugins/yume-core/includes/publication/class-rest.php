@@ -206,13 +206,13 @@ final class Rest {
 				'default'     => 'tome',
 			),
 			'numero'           => array(
-				'description'       => __( 'Numéro du tome (10, 26.5…).', 'yume-core' ),
+				'description'       => __( 'Numéro du tome (10, 26.5, 14+…).', 'yume-core' ),
 				'type'              => array( 'string', 'number' ),
 				'validate_callback' => static function ( $valeur ) {
-					if ( '' === $valeur || null === $valeur || null !== Service::numero( $valeur ) ) {
+					if ( '' === $valeur || null === $valeur || null !== Service::numero_tome( $valeur ) ) {
 						return true;
 					}
-					return new \WP_Error( 'rest_invalid_param', __( 'Numéro invalide : indiquez un nombre (10, 26,5…).', 'yume-core' ) );
+					return new \WP_Error( 'rest_invalid_param', __( 'Numéro invalide : indiquez un nombre, suivi au besoin de « + » pour un tome bonus (10, 26,5, 14+…).', 'yume-core' ) );
 				},
 			),
 			'titre'            => array_merge( $texte, array( 'description' => __( 'Titre du tome (facultatif).', 'yume-core' ) ) ),

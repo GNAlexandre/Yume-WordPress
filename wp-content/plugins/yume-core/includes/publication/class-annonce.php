@@ -164,7 +164,7 @@ final class Annonce {
 	 */
 	private static function numero_texte( int $tome_id ): string {
 		$numero = get_post_meta( $tome_id, 'yume_numero', true );
-		return is_numeric( $numero ) ? str_replace( '.', ',', rtrim( rtrim( number_format( (float) $numero, 3, '.', '' ), '0' ), '.' ) ) : '';
+		return is_numeric( $numero ) ? yume_texte_numero_tome( (float) $numero, yume_suffixe_tome( $tome_id ) ) : '';
 	}
 
 	/**

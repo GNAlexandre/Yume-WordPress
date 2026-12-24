@@ -106,12 +106,12 @@ function lecture_a_completer( int $oeuvre_id = 0 ): array {
 			++$resultat['avec'];
 			continue;
 		}
-		$numero                                    = get_post_meta( $tome->ID, 'yume_numero', true );
+		$tri                                       = yume_tri_tome( (int) $tome->ID );
 		$resultat['oeuvres'][ $oeuvre ]['tomes'][] = array(
 			'id'      => (int) $tome->ID,
 			'libelle' => yume_libelle_tome( (int) $tome->ID ),
 			'ex'      => 'ex' === get_post_meta( $tome->ID, 'yume_nature', true ),
-			'numero'  => is_numeric( $numero ) ? (float) $numero : PHP_FLOAT_MAX,
+			'numero'  => $tri ?? PHP_FLOAT_MAX,
 			'ordre'   => (int) $tome->menu_order,
 			'pdf'     => '' !== trim( (string) get_post_meta( $tome->ID, 'yume_lien_pdf', true ) ),
 			'epub'    => '' !== trim( (string) get_post_meta( $tome->ID, 'yume_lien_epub', true ) ),

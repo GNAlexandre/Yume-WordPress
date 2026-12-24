@@ -442,13 +442,14 @@ function boite_tome( \WP_Post $post ): void {
 		'yume-numero-tome',
 		'yume[numero]',
 		__( 'Numéro', 'yume-core' ),
-		null === $numero ? '' : numero_url( $numero ),
-		'number',
+		yume_texte_numero_tome( $numero, yume_suffixe_tome( $id ) ),
+		'text',
 		array(
-			'step' => 'any',
-			'min'  => 0,
+			'pattern'   => MOTIF_NUMERO_TOME,
+			'maxlength' => 12,
+			'title'     => __( 'Un nombre, suivi au besoin de + pour un tome bonus : 14, 16,5, 14+ ou 14++.', 'yume-core' ),
 		),
-		__( 'Ex. 9 ou 26.5. Le slug de l’URL vient du titre ou du champ « slug ».', 'yume-core' )
+		__( 'Ex. 9, 26,5 ou 14+ (tome bonus). Le slug de l’URL vient du titre ou du champ « slug ».', 'yume-core' )
 	);
 	echo '</div>';
 	if ( ! $oeuvre_id && 'auto-draft' !== $post->post_status ) {
@@ -596,7 +597,9 @@ function enregistrer_tome( $post_id ): void {
 		update_post_meta( $post_id, 'yume_oeuvre_id', $oeuvre_id );
 	}
 	ecrire_meta( $post_id, 'yume_nature', san_enum( saisie( 'nature' ), array_keys( yume_natures_tome() ), 'tome' ) );
-	ecrire_meta( $post_id, 'yume_numero', san_nombre( saisie( 'numero' ) ) );
+	$numero = yume_lire_numero_tome( saisie( 'numero' ) );
+	ecrire_meta( $post_id, 'yume_numero', $numero['numero'] ?? '' );
+	ecrire_meta( $post_id, 'yume_numero_suffixe', $numero['suffixe'] ?? '' );
 	ecrire_meta( $post_id, 'yume_lien_pdf', san_url( saisie( 'lien_pdf' ) ) );
 	ecrire_meta( $post_id, 'yume_lien_epub', san_url( saisie( 'lien_epub' ) ) );
 	ecrire_meta( $post_id, 'yume_equivalence', san_texte( saisie( 'equivalence' ) ) );
@@ -1184,7 +1187,10 @@ function titre_calcule( string $post_type, array $postarr ): string {
 		}
 		$nature  = san_enum( $valeur( 'nature' ), array_keys( yume_natures_tome() ), 'tome' );
 		$natures = yume_natures_tome();
-		$libelle = $natures[ $nature ] . ( null === $numero ? '' : ' ' . numero_fr( $numero ) );
+		// Numéro du formulaire (« 14+ »), sinon nombre et suffixe des métadonnées.
+		$lu      = yume_lire_numero_tome( $valeur( 'numero' ) );
+		$suffixe = isset( $form['numero'] ) && '' !== $form['numero'] ? ( $lu['suffixe'] ?? '' ) : san_suffixe_tome( $valeur( 'numero_suffixe' ) );
+		$libelle = $natures[ $nature ] . ( null === $lu ? '' : ' ' . yume_texte_numero_tome( $lu['numero'], $suffixe ) );
 		return sanitize_text_field( get_post_field( 'post_title', $oeuvre ) . ' — ' . $libelle );
 	}
 	if ( CPT_CHAPITRE === $post_type ) {

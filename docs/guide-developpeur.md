@@ -119,6 +119,10 @@ démo `tools/playground/demo.php`) : `YUME_ENV=e2e tools/localenv/serve.sh 8103`
 `YUME_ENV=e2e node tools/ci/programmer.js --base http://127.0.0.1:8103` (DOCX synthétique de 45
 unités construit par `tools/ci/programmer-donnees.php`, données supprimées à la fin).
 
+Tomes bonus (2.10.0) : `tomes-bonus` (numéros « 14+ », « 14++ », « 16,5 » : saisie, doublons, ordre,
+adresses, REST, fiche publique) ; parcours de bout en bout `tools/ci/tomes-bonus.sh [--port 8104]
+[--captures DOSSIER]` (Playwright, base `YUME_ENV=tomes-bonus`).
+
 Mise en page d'un chapitre (2.9.0) : `mise-en-page` (unités dérivées des blocs et reconstruction à
 l'identique, styles et tiret de dialogue, typographie, nettoyage du HTML, blocs « autre »
 intouchables, scinder / fusionner / séparateur, conflit 409, révision, statut et métas inchangés,

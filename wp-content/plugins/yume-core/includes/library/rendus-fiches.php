@@ -625,14 +625,22 @@ function rendu_tome_list( array $attributs = array(), $bloc = null ): string {
 	if ( $anciens ) {
 		$nature_anciens = nature_commune( $anciens );
 		$noms_anciens   = noms_nature( $nature_anciens );
-		$numeros        = array_filter( array_map( static fn( \WP_Post $t ) => get_post_meta( $t->ID, 'yume_numero', true ), $anciens ), 'is_numeric' );
-		$plus_ancien    = end( $anciens );
+		$numeros        = array();
+		foreach ( $anciens as $tome ) {
+			$tri = yume_tri_tome( (int) $tome->ID );
+			if ( null !== $tri ) {
+				$numeros[ (int) $tome->ID ] = $tri;
+			}
+		}
+		$plus_ancien = end( $anciens );
 		if ( 'volume' !== $nature_anciens && count( $numeros ) === count( $anciens ) ) {
-			$min = (float) min( $numeros );
-			$max = (float) max( $numeros );
+			// Numéros en texte, suffixe des tomes bonus compris (« Tomes 1 à 14+ »).
+			$texte_numero = static fn( int $id ): string => yume_texte_numero_tome( (float) get_post_meta( $id, 'yume_numero', true ), yume_suffixe_tome( $id ) );
+			$min          = $texte_numero( (int) array_search( min( $numeros ), $numeros, true ) );
+			$max          = $texte_numero( (int) array_search( max( $numeros ), $numeros, true ) );
 			/* translators: 1 : « Tomes », 2 : premier numéro, 3 : dernier numéro. */
-			$titre_groupe = sprintf( __( '%1$s %2$s à %3$s', 'yume-core' ), $noms_anciens[1], str_replace( '.', ',', (string) $min ), str_replace( '.', ',', (string) $max ) );
-			$couv_groupe  = libelle_tome( (int) $plus_ancien->ID, true ) . '–' . str_replace( '.', ',', (string) $max );
+			$titre_groupe = sprintf( __( '%1$s %2$s à %3$s', 'yume-core' ), $noms_anciens[1], $min, $max );
+			$couv_groupe  = libelle_tome( (int) $plus_ancien->ID, true ) . '–' . $max;
 		} else {
 			/* translators: %s : « Volumes ». */
 			$titre_groupe = sprintf( __( '%s précédents', 'yume-core' ), $noms_anciens[1] );

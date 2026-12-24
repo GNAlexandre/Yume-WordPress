@@ -40,7 +40,7 @@ function yume_planning_etat( int $tome_id ): string {
  * Chaque ligne : 'tome_id', 'oeuvre_id', 'oeuvre' (titre), 'tome' (« Tome 9 »), 'etape',
  * 'avancement' (traduction/relecture/edition → 0-100), 'responsables' (étape → ['id','nom']),
  * 'date_cible' (Y-m-d ou ''), 'etat', 'derniere_maj' (Y-m-d H:i:s GMT ou ''), 'url_oeuvre' ;
- * et en complément : 'titre' (sous-titre du tome), 'nature', 'numero', 'type' (slug yume_type),
+ * et en complément : 'titre' (sous-titre du tome), 'nature', 'numero', 'suffixe' (« + » d'un tome bonus), 'type' (slug yume_type),
  * 'statut' (statut WordPress), 'url' (tome publié), 'bloque', 'bloque_raison', 'motif_retard'
  * ('date'|'inactivite'|''), 'jours_retard', 'chapitres' (['publies','total']), 'date_sortie'
  * (GMT, tome publié), 'maj_par' (['id','nom']), 'ts_activite', 'programme' (bool : tome

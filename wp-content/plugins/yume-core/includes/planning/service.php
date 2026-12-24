@@ -554,10 +554,11 @@ function message_mise_a_jour( int $tome_id, array $changements ): string {
 
 /**
  * Identité d'un tome saisie (création ou modification) : œuvre existante, nature connue,
- * numéro (obligatoire pour un tome ou un arc, virgule acceptée), titre facultatif.
+ * numéro (obligatoire pour un tome ou un arc, virgule acceptée, suffixe « + » d'un tome bonus),
+ * titre facultatif.
  *
  * @param array $saisie oeuvre_id, nature, numero, titre.
- * @return array{oeuvre_id:int,nature:string,numero:?float,titre:string}|\WP_Error
+ * @return array{oeuvre_id:int,nature:string,numero:?float,suffixe:string,titre:string}|\WP_Error
  */
 function valider_identite_tome( array $saisie ) {
 	$oeuvre_id = isset( $saisie['oeuvre_id'] ) && is_numeric( $saisie['oeuvre_id'] ) ? (int) $saisie['oeuvre_id'] : 0;
@@ -569,13 +570,15 @@ function valider_identite_tome( array $saisie ) {
 	if ( ! array_key_exists( $nature, yume_natures_tome() ) ) {
 		return erreur( 'yume_nature_invalide', __( 'Nature de tome inconnue.', 'yume-core' ), 400 );
 	}
-	$numero = null;
+	$numero  = null;
+	$suffixe = '';
 	if ( isset( $saisie['numero'] ) && is_scalar( $saisie['numero'] ) && '' !== trim( (string) $saisie['numero'] ) ) {
-		$brut = str_replace( ',', '.', trim( (string) $saisie['numero'] ) );
-		if ( ! is_numeric( $brut ) || (float) $brut < 0 || (float) $brut > 9999 ) {
-			return erreur( 'yume_numero_invalide', __( 'Numéro invalide.', 'yume-core' ), 400 );
+		$lu = yume_lire_numero_tome( $saisie['numero'] );
+		if ( null === $lu || $lu['numero'] < 0 || $lu['numero'] > 9999 ) {
+			return erreur( 'yume_numero_invalide', __( 'Numéro invalide : indiquez un nombre, suivi au besoin de « + » pour un tome bonus (14, 16,5, 14+, 14++).', 'yume-core' ), 400 );
 		}
-		$numero = round( (float) $brut, 3 );
+		$numero  = $lu['numero'];
+		$suffixe = $lu['suffixe'];
 	}
 	if ( null === $numero && in_array( $nature, array( 'tome', 'arc' ), true ) ) {
 		return erreur( 'yume_numero_invalide', __( 'Indiquez le numéro du tome ou de l’arc.', 'yume-core' ), 400 );
@@ -584,6 +587,7 @@ function valider_identite_tome( array $saisie ) {
 		'oeuvre_id' => $oeuvre_id,
 		'nature'    => $nature,
 		'numero'    => $numero,
+		'suffixe'   => $suffixe,
 		'titre'     => isset( $saisie['titre'] ) && is_scalar( $saisie['titre'] ) ? mb_substr( sanitize_text_field( (string) $saisie['titre'] ), 0, 150 ) : '',
 	);
 }
@@ -713,6 +717,7 @@ function ajouter_tome( array $saisie, int $user_id ) {
 	$oeuvre_id = $identite['oeuvre_id'];
 	$nature    = $identite['nature'];
 	$numero    = $identite['numero'];
+	$suffixe   = $identite['suffixe'];
 	$titre     = $identite['titre'];
 
 	$planning = array_intersect_key( $saisie, array_flip( array( 'responsables', 'date_cible', 'etape' ) ) );
@@ -737,7 +742,7 @@ function ajouter_tome( array $saisie, int $user_id ) {
 	}
 
 	// Doublon : même œuvre, même nature, même numéro (ou même titre sans numéro).
-	$existant = tome_en_double( $oeuvre_id, $nature, $numero, $titre );
+	$existant = tome_en_double( $oeuvre_id, $nature, $numero, $titre, 0, $suffixe );
 	if ( $existant ) {
 		return erreur(
 			'yume_tome_existe',
@@ -751,8 +756,8 @@ function ajouter_tome( array $saisie, int $user_id ) {
 		);
 	}
 
-	$libelle = libelle_nouveau_tome( $nature, $numero );
-	$titre_p = titre_tome_planning( $oeuvre_id, $nature, $numero, $titre );
+	$libelle = libelle_nouveau_tome( $nature, $numero, $suffixe );
+	$titre_p = titre_tome_planning( $oeuvre_id, $nature, $numero, $titre, $suffixe );
 
 	$meta = array(
 		'yume_oeuvre_id'    => $oeuvre_id,
@@ -765,6 +770,9 @@ function ajouter_tome( array $saisie, int $user_id ) {
 	);
 	if ( null !== $numero ) {
 		$meta['yume_numero'] = $numero;
+	}
+	if ( '' !== $suffixe ) {
+		$meta['yume_numero_suffixe'] = $suffixe;
 	}
 	if ( ! empty( $propre['date_cible'] ) ) {
 		$meta['yume_date_cible'] = $propre['date_cible'];
@@ -820,15 +828,17 @@ function ajouter_tome( array $saisie, int $user_id ) {
 }
 
 /**
- * Tome existant de l'œuvre de même nature et de même numéro (sans numéro : même titre), ou 0.
+ * Tome existant de l'œuvre de même nature et de même numéro, suffixe compris (« 14 » et « 14+ »
+ * sont deux tomes) ; sans numéro : même titre. 0 si aucun.
  *
  * @param int        $oeuvre_id Œuvre.
  * @param string     $nature    Nature (yume_natures_tome()).
  * @param float|null $numero    Numéro (arrondi au millième) ou null.
  * @param string     $titre     Titre facultatif (comparé quand il n'y a pas de numéro).
  * @param int        $sauf      Tome à ignorer (celui qu'on modifie).
+ * @param string     $suffixe   Suffixe du numéro (« + », « ++ », « +++ » ou vide).
  */
-function tome_en_double( int $oeuvre_id, string $nature, ?float $numero, string $titre, int $sauf = 0 ): int {
+function tome_en_double( int $oeuvre_id, string $nature, ?float $numero, string $titre, int $sauf = 0, string $suffixe = '' ): int {
 	foreach ( yume_get_tomes( $oeuvre_id, array( 'status' => 'any' ) ) as $existant ) {
 		if ( (int) $existant->ID === $sauf ) {
 			continue;
@@ -836,7 +846,7 @@ function tome_en_double( int $oeuvre_id, string $nature, ?float $numero, string 
 		$n_nature = (string) get_post_meta( $existant->ID, 'yume_nature', true );
 		$n_numero = get_post_meta( $existant->ID, 'yume_numero', true );
 		$n_numero = is_numeric( $n_numero ) ? round( (float) $n_numero, 3 ) : null;
-		if ( ( '' === $n_nature ? 'tome' : $n_nature ) === $nature && $n_numero === $numero
+		if ( ( '' === $n_nature ? 'tome' : $n_nature ) === $nature && $n_numero === $numero && yume_suffixe_tome( (int) $existant->ID ) === $suffixe
 			&& ( null !== $numero || 0 === strcasecmp( sous_titre_tome( (int) $existant->ID ), $titre ) ) ) {
 			return (int) $existant->ID;
 		}
@@ -845,14 +855,15 @@ function tome_en_double( int $oeuvre_id, string $nature, ?float $numero, string 
 }
 
 /**
- * Libellé d'un tome d'après sa nature et son numéro (« Tome 2 », « Arc 7,5 »).
+ * Libellé d'un tome d'après sa nature et son numéro (« Tome 2 », « Arc 7,5 », « Tome 14+ »).
  *
- * @param string     $nature Nature.
- * @param float|null $numero Numéro.
+ * @param string     $nature  Nature.
+ * @param float|null $numero  Numéro.
+ * @param string     $suffixe Suffixe du numéro.
  */
-function libelle_nouveau_tome( string $nature, ?float $numero ): string {
+function libelle_nouveau_tome( string $nature, ?float $numero, string $suffixe = '' ): string {
 	$natures = yume_natures_tome();
-	return ( $natures[ $nature ] ?? $natures['tome'] ) . ( null !== $numero ? ' ' . str_replace( '.', ',', rtrim( rtrim( number_format( $numero, 3, '.', '' ), '0' ), '.' ) ) : '' );
+	return ( $natures[ $nature ] ?? $natures['tome'] ) . ( null !== $numero ? ' ' . yume_texte_numero_tome( $numero, $suffixe ) : '' );
 }
 
 /**
@@ -862,9 +873,10 @@ function libelle_nouveau_tome( string $nature, ?float $numero ): string {
  * @param string     $nature    Nature.
  * @param float|null $numero    Numéro.
  * @param string     $titre     Titre facultatif.
+ * @param string     $suffixe   Suffixe du numéro.
  */
-function titre_tome_planning( int $oeuvre_id, string $nature, ?float $numero, string $titre ): string {
-	return titre_brut( $oeuvre_id ) . ' — ' . libelle_nouveau_tome( $nature, $numero ) . ( '' !== $titre ? ' : ' . $titre : '' );
+function titre_tome_planning( int $oeuvre_id, string $nature, ?float $numero, string $titre, string $suffixe = '' ): string {
+	return titre_brut( $oeuvre_id ) . ' — ' . libelle_nouveau_tome( $nature, $numero, $suffixe ) . ( '' !== $titre ? ' : ' . $titre : '' );
 }
 
 /**

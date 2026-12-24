@@ -283,15 +283,16 @@ final class Service {
 	}
 
 	/**
-	 * Libellé d'un tome à partir de sa nature et de son numéro (« Tome 10 », « Arc 7 »).
+	 * Libellé d'un tome à partir de sa nature et de son numéro (« Tome 10 », « Tome 14+ », « Arc 7 »).
 	 *
-	 * @param string     $nature Nature.
-	 * @param float|null $numero Numéro.
+	 * @param string     $nature  Nature.
+	 * @param float|null $numero  Numéro.
+	 * @param string     $suffixe Suffixe du numéro (« + » d'un tome bonus).
 	 */
-	public static function libelle_tome( string $nature, ?float $numero ): string {
+	public static function libelle_tome( string $nature, ?float $numero, string $suffixe = '' ): string {
 		$natures = yume_natures_tome();
 		$libelle = (string) ( $natures[ $nature ] ?? $natures['tome'] );
-		return null === $numero ? $libelle : $libelle . ' ' . Texte::numero_fr( $numero );
+		return null === $numero ? $libelle : $libelle . ' ' . yume_texte_numero_tome( $numero, $suffixe );
 	}
 
 	/**
@@ -432,7 +433,8 @@ final class Service {
 			$oeuvre_id                = absint( $champs['oeuvre_id'] ?? 0 );
 			if ( ! $tome && $oeuvre_id && 'yume_oeuvre' === get_post_type( $oeuvre_id ) ) {
 				$nature = sanitize_key( (string) ( $champs['nature'] ?? 'tome' ) );
-				$tome   = self::trouver_tome( $oeuvre_id, isset( yume_natures_tome()[ $nature ] ) ? $nature : 'tome', self::numero( $champs['numero'] ?? '' ) );
+				$numero = self::numero_tome( $champs['numero'] ?? '' );
+				$tome   = self::trouver_tome( $oeuvre_id, isset( yume_natures_tome()[ $nature ] ) ? $nature : 'tome', $numero['numero'] ?? null, $numero['suffixe'] ?? '' );
 			}
 			if ( $tome ) {
 				$rapport['tome_existant'] = self::resume_contenu( $tome );
@@ -465,6 +467,17 @@ final class Service {
 			return null;
 		}
 		return round( (float) $valeur, 3 );
+	}
+
+	/**
+	 * Numéro de tome saisi (« 10 », « 26,5 », « 14+ »), ou null.
+	 *
+	 * @param mixed $valeur Valeur.
+	 * @return array{numero:float,suffixe:string}|null
+	 */
+	public static function numero_tome( $valeur ): ?array {
+		$lu = yume_lire_numero_tome( $valeur );
+		return null === $lu || $lu['numero'] < 0 ? null : $lu;
 	}
 
 	/**
@@ -533,11 +546,13 @@ final class Service {
 		if ( ! isset( $natures[ $nature ] ) ) {
 			return new \WP_Error( 'yume_nature_invalide', __( 'Nature de tome inconnue.', 'yume-core' ), array( 'status' => 400 ) );
 		}
+		$numero_lu    = self::numero_tome( $brut['numero'] ?? '' );
 		$champs       = array(
 			'oeuvre_id'        => absint( $brut['oeuvre_id'] ?? 0 ),
 			'tome_id'          => absint( $brut['tome_id'] ?? 0 ),
 			'nature'           => $nature,
-			'numero'           => self::numero( $brut['numero'] ?? '' ),
+			'numero'           => $numero_lu['numero'] ?? null,
+			'suffixe'          => $numero_lu['suffixe'] ?? '',
 			'titre'            => sanitize_text_field( (string) ( $brut['titre'] ?? '' ) ),
 			'date_sortie'      => sanitize_text_field( (string) ( $brut['date_sortie'] ?? '' ) ),
 			'couverture_id'    => absint( $brut['couverture_id'] ?? 0 ),
@@ -575,7 +590,7 @@ final class Service {
 		$champs['choix'] = $choix;
 		$numero_saisi    = $brut['numero'] ?? '';
 		if ( null === $champs['numero'] && ( ! is_scalar( $numero_saisi ) || '' !== trim( (string) $numero_saisi ) ) ) {
-			return new \WP_Error( 'yume_numero_invalide', __( 'Numéro invalide : indiquez un nombre (10, 26,5…).', 'yume-core' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'yume_numero_invalide', __( 'Numéro invalide : indiquez un nombre, suivi au besoin de « + » pour un tome bonus (10, 26,5, 14+…).', 'yume-core' ), array( 'status' => 400 ) );
 		}
 		// Numéro obligatoire pour créer un tome (pas pour un tome existant choisi : voir preparer()).
 		if ( null === $champs['numero'] && ! $champs['tome_id'] && ! in_array( $nature, array( 'ex', 'bonus' ), true ) ) {
@@ -677,16 +692,17 @@ final class Service {
 	}
 
 	/**
-	 * Tome existant (hors corbeille) d'une œuvre pour une nature et un numéro.
+	 * Tome existant (hors corbeille) d'une œuvre pour une nature et un numéro, suffixe compris.
 	 *
 	 * @param int        $oeuvre_id Œuvre.
 	 * @param string     $nature    Nature.
 	 * @param float|null $numero    Numéro.
+	 * @param string     $suffixe   Suffixe du numéro (« + » d'un tome bonus).
 	 */
-	public static function trouver_tome( int $oeuvre_id, string $nature, ?float $numero ): ?\WP_Post {
+	public static function trouver_tome( int $oeuvre_id, string $nature, ?float $numero, string $suffixe = '' ): ?\WP_Post {
 		foreach ( yume_get_tomes( $oeuvre_id, array( 'status' => 'any' ) ) as $tome ) {
 			$sa_nature = (string) get_post_meta( $tome->ID, 'yume_nature', true );
-			if ( ( '' === $sa_nature ? 'tome' : $sa_nature ) !== $nature ) {
+			if ( ( '' === $sa_nature ? 'tome' : $sa_nature ) !== $nature || yume_suffixe_tome( (int) $tome->ID ) !== $suffixe ) {
 				continue;
 			}
 			$son_numero = self::numero( get_post_meta( $tome->ID, 'yume_numero', true ) );
@@ -760,12 +776,14 @@ final class Service {
 	}
 
 	/**
-	 * Slug d'un tome (« tome-10 », « arc-7 », « tome-ex »).
+	 * Slug d'un tome (« tome-10 », « arc-7 », « tome-ex », « tome-14-plus » pour le tome 14+,
+	 * « tome-14-plus-plus » pour le tome 14++).
 	 *
-	 * @param string     $nature Nature.
-	 * @param float|null $numero Numéro.
+	 * @param string     $nature  Nature.
+	 * @param float|null $numero  Numéro.
+	 * @param string     $suffixe Suffixe du numéro.
 	 */
-	private static function slug_tome( string $nature, ?float $numero ): string {
+	private static function slug_tome( string $nature, ?float $numero, string $suffixe = '' ): string {
 		$prefixes = array(
 			'tome'      => 'tome',
 			'arc'       => 'arc',
@@ -774,7 +792,7 @@ final class Service {
 			'chapitres' => 'chapitres',
 		);
 		$slug     = $prefixes[ $nature ] ?? 'tome';
-		return null === $numero ? $slug : $slug . '-' . str_replace( '.', '-', Texte::numero_url( $numero ) );
+		return null === $numero ? $slug : $slug . '-' . str_replace( '.', '-', Texte::numero_url( $numero ) ) . str_repeat( '-plus', strlen( $suffixe ) );
 	}
 
 	/**
@@ -808,13 +826,13 @@ final class Service {
 	}
 
 	/**
-	 * Slug du contrat pour un tome existant, d'après ses métadonnées (nature, numéro).
+	 * Slug du contrat pour un tome existant, d'après ses métadonnées (nature, numéro, suffixe).
 	 *
 	 * @param int $tome_id Tome.
 	 */
 	public static function slug_tome_existant( int $tome_id ): string {
 		$nature = (string) get_post_meta( $tome_id, 'yume_nature', true );
-		return self::slug_tome( '' === $nature ? 'tome' : $nature, self::numero( get_post_meta( $tome_id, 'yume_numero', true ) ) );
+		return self::slug_tome( '' === $nature ? 'tome' : $nature, self::numero( get_post_meta( $tome_id, 'yume_numero', true ) ), yume_suffixe_tome( $tome_id ) );
 	}
 
 	/**
@@ -1398,7 +1416,7 @@ final class Service {
 	 * @return int|\WP_Error ID du tome.
 	 */
 	private static function enregistrer_tome( ?\WP_Post $tome, array $champs, \WP_Post $oeuvre ) {
-		$libelle = null === $tome ? self::libelle_tome( $champs['nature'], $champs['numero'] ) : yume_libelle_tome( (int) $tome->ID );
+		$libelle = null === $tome ? self::libelle_tome( $champs['nature'], $champs['numero'], $champs['suffixe'] ) : yume_libelle_tome( (int) $tome->ID );
 		$titre   = $oeuvre->post_title . ' — ' . $libelle . ( '' !== $champs['titre'] ? ' : ' . $champs['titre'] : '' );
 		$meta    = array( 'yume_oeuvre_id' => (int) $oeuvre->ID );
 		// Tome existant : nature et numéro posés seulement s'ils manquent (tome créé sans eux
@@ -1408,6 +1426,9 @@ final class Service {
 		}
 		if ( null !== $champs['numero'] && ( null === $tome || ! metadata_exists( 'post', $tome->ID, 'yume_numero' ) ) ) {
 			$meta['yume_numero'] = $champs['numero'];
+			if ( '' !== $champs['suffixe'] ) {
+				$meta['yume_numero_suffixe'] = $champs['suffixe'];
+			}
 		}
 		foreach ( array( 'lien_pdf', 'lien_epub' ) as $cle ) {
 			if ( array_key_exists( $cle, $champs ) ) {
@@ -1418,7 +1439,7 @@ final class Service {
 			$meta['yume_credits'] = $champs['credits'];
 		}
 		if ( null === $tome ) {
-			$ordre = null === $champs['numero'] ? 0 : (int) round( $champs['numero'] * 10 );
+			$ordre = null === $champs['numero'] ? 0 : (int) round( $champs['numero'] * 10 ) + strlen( $champs['suffixe'] );
 			if ( 'ex' === $champs['nature'] ) {
 				$ordre += 1000;
 			}
@@ -1428,7 +1449,7 @@ final class Service {
 						'post_type'   => 'yume_tome',
 						'post_status' => 'draft',
 						'post_title'  => $titre,
-						'post_name'   => self::slug_tome( $champs['nature'], $champs['numero'] ),
+						'post_name'   => self::slug_tome( $champs['nature'], $champs['numero'], $champs['suffixe'] ),
 						'menu_order'  => $ordre,
 						'post_author' => get_current_user_id(),
 						'meta_input'  => $meta,
@@ -1850,7 +1871,7 @@ final class Service {
 			if ( null !== $plan && ! $resultat ) {
 				$avert[] = __( 'Découpage manuel ignoré : il s’applique au fichier DOCX ou EPUB, à déposer à nouveau avec lui.', 'yume-core' );
 			}
-			$tome         = $choisi ? $choisi : self::trouver_tome( (int) $oeuvre->ID, $champs['nature'], $champs['numero'] );
+			$tome         = $choisi ? $choisi : self::trouver_tome( (int) $oeuvre->ID, $champs['nature'], $champs['numero'], $champs['suffixe'] );
 			$reutilise    = null !== $tome;
 			$sans_annonce = null === $champs['sans_annonce'] ? self::sans_annonce_par_defaut( $tome ) : (bool) $champs['sans_annonce'];
 			// Ajout de chapitres : comparaison du fichier avec le tome (rien n'est retiré).
