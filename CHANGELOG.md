@@ -2,6 +2,10 @@
 
 Une entrée par version ; une version par commit (tools/build/version.php, docs/guide-developpeur.md).
 
+## 2.10.0-dev.1 — 2026-12-24
+
+- Compatibilité WordPress 7.2 : le bouton « Lire en ligne » de l’annonce reçoit bien l’adresse définitive du tome à la publication (WordPress 7.2 enregistre « & » en « &#38; » dans les liens) ; tests indépendants de l’ordre des attributs HTML
+
 ## 2.9.0 — 2026-11-09
 
 - Yume Novel 2.9.0 : mettre en page un chapitre sur le site (vue d’équipe « Mettre en page » : styles Récit / Dialogue / Pensée / Centré / Séparateur / Intertitre d’un clic, texte corrigé en place, enregistrement sans annonce avec révision), styles Word nommés et rapport des paragraphes à vérifier à l’import, maquettes

@@ -421,7 +421,9 @@ yume_test(
 	'Synopsis : paragraphes séparés par une ligne vide, sauts de ligne, gras et italique conservés, le reste retiré ; texte relu depuis la fiche',
 	static function () {
 		yume_assert_same( '', synopsis_en_blocs( nettoyer_synopsis( "  \n\n " ) ) );
-		yume_assert_same( "<!-- wp:paragraph -->\n<p>Un<br>\ndeux</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p><i>trois</i> alert(1)</p>\n<!-- /wp:paragraph -->", synopsis_en_blocs( nettoyer_synopsis( "Un\r\ndeux\n\n\n<i>trois</i> <script>alert(1)</script>" ) ) );
+		// Balise <script> toujours retirée ; son texte l'est aussi depuis WordPress 7.2 (wp_kses()).
+		$synopsis = synopsis_en_blocs( nettoyer_synopsis( "Un\r\ndeux\n\n\n<i>trois</i> <script>alert(1)</script>" ) );
+		yume_assert_same( "<!-- wp:paragraph -->\n<p>Un<br>\ndeux</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p><i>trois</i></p>\n<!-- /wp:paragraph -->", str_replace( ' alert(1)', '', $synopsis ) );
 		$id = yume_factory_post(
 			array(
 				'post_type'    => 'yume_oeuvre',
