@@ -126,6 +126,8 @@ function ligne_tome( int $tome_id ): array {
 		'titre'           => sous_titre_tome( $tome_id ),
 		'nature'          => (string) get_post_meta( $tome_id, 'yume_nature', true ),
 		'numero'          => is_numeric( $numero ) ? (float) $numero : null,
+		'suffixe'         => yume_suffixe_tome( $tome_id ),
+		'tri'             => yume_tri_tome( $tome_id ),
 		'type'            => type_oeuvre( $oeuvre_id ),
 		'statut'          => $statut,
 		'url'             => 'publish' === $statut ? (string) get_permalink( $tome_id ) : '',
@@ -449,7 +451,7 @@ function comparer_lignes( array $a, array $b ): int {
 	if ( 0 !== $cmp ) {
 		return $cmp;
 	}
-	$cmp = ( $a['numero'] ?? 0 ) <=> ( $b['numero'] ?? 0 );
+	$cmp = ( $a['tri'] ?? $a['numero'] ?? 0 ) <=> ( $b['tri'] ?? $b['numero'] ?? 0 );
 	return 0 !== $cmp ? $cmp : ( $a['tome_id'] <=> $b['tome_id'] );
 }
 
@@ -484,6 +486,7 @@ function ligne_publique( array $ligne ): array {
 		'titre'           => (string) $ligne['titre'],
 		'nature'          => (string) $ligne['nature'],
 		'numero'          => $ligne['numero'],
+		'suffixe'         => (string) ( $ligne['suffixe'] ?? '' ),
 		'type'            => (string) $ligne['type'],
 		'etape'           => (string) $ligne['etape'],
 		'etape_libelle'   => (string) ( $etapes[ $ligne['etape'] ] ?? '' ),

@@ -484,7 +484,7 @@ function contributions_profil( int $user_id ): array {
 			'url'    => (string) get_permalink( $tome_id ),
 			'etapes' => array_map( static fn( $e ) => (string) ( $libelle[ $e ] ?? $e ), $etapes ),
 		);
-		$oeuvres[ $oeuvre_id ]['ordre'][ $tome_id ] = (float) get_post_meta( $tome_id, 'yume_numero', true );
+		$oeuvres[ $oeuvre_id ]['ordre'][ $tome_id ] = (float) yume_tri_tome( $tome_id );
 	}
 	foreach ( $oeuvres as &$oeuvre ) {
 		asort( $oeuvre['ordre'] );

@@ -14,10 +14,12 @@ use function Yume\Core\Core\ids_par_meta;
 use function Yume\Core\Core\images_galerie;
 use function Yume\Core\Core\numero_fr;
 use function Yume\Core\Core\numero_ou_null;
+use function Yume\Core\Core\san_suffixe_tome;
 use function Yume\Core\Core\san_url;
 use function Yume\Core\Core\sous_numero;
 use function Yume\Core\Core\statuts_demandes;
 use function Yume\Core\Core\termes_taxonomie;
+use function Yume\Core\Core\tri_numero_tome;
 use function Yume\Core\Core\url_illustrations;
 use function Yume\Core\Core\url_illustrations_avant;
 
@@ -48,7 +50,7 @@ function yume_setting( string $key, $default = null ) { // phpcs:ignore Universa
  *
  * @param int                 $oeuvre_id ID de l'œuvre.
  * @param array<string,mixed> $args      status ('publish' par défaut | 'any' | liste), order ('ASC'|'DESC'
- *                                       sur yume_numero ; les tomes sans numéro restent à la fin),
+ *                                       sur yume_numero puis yume_numero_suffixe ; les tomes sans numéro restent à la fin),
  *                                       nature (slug ou liste de slugs de yume_natures_tome()).
  * @return WP_Post[]
  */
@@ -85,8 +87,8 @@ function yume_get_tomes( int $oeuvre_id, array $args = array() ): array {
 	usort(
 		$tomes,
 		static function ( WP_Post $a, WP_Post $b ) use ( $sens ): int {
-			$na = numero_ou_null( get_post_meta( $a->ID, 'yume_numero', true ) );
-			$nb = numero_ou_null( get_post_meta( $b->ID, 'yume_numero', true ) );
+			$na = yume_tri_tome( $a->ID );
+			$nb = yume_tri_tome( $b->ID );
 			if ( $na !== $nb ) {
 				if ( null === $na ) {
 					return 1;
@@ -357,7 +359,61 @@ function yume_image_couverture( int $image_id, string $taille = 'yume-couverture
 }
 
 /**
- * Libellé d'un tome : « Tome 9 », « Arc 7 », « Tome EX 2 », « Bonus 1 »… ;
+ * Lit un numéro de tome saisi : un nombre (« 14 », « 16,5 », « 16.5 »), suivi au besoin d'un
+ * suffixe de un à trois « + » pour un tome bonus (« 14+ », « 14++ »).
+ *
+ * @param mixed $valeur Valeur saisie.
+ * @return array{numero:float,suffixe:string}|null Null si la valeur est vide ou n'est pas un numéro.
+ */
+function yume_lire_numero_tome( $valeur ): ?array {
+	if ( ! is_scalar( $valeur ) || is_bool( $valeur ) ) {
+		return null;
+	}
+	$texte   = trim( (string) $valeur );
+	$suffixe = '';
+	if ( preg_match( '/^(.*[0-9])\s*(\+{1,3})$/s', $texte, $m ) ) {
+		$texte   = $m[1];
+		$suffixe = $m[2];
+	}
+	$numero = numero_ou_null( $texte );
+	return null === $numero ? null : array(
+		'numero'  => $numero,
+		'suffixe' => $suffixe,
+	);
+}
+
+/**
+ * Suffixe du numéro d'un tome bonus (« + », « ++ », « +++ »), vide pour un tome ordinaire ou
+ * sans numéro.
+ *
+ * @param int $tome_id ID du tome.
+ */
+function yume_suffixe_tome( int $tome_id ): string {
+	return null === numero_ou_null( get_post_meta( $tome_id, 'yume_numero', true ) ) ? '' : san_suffixe_tome( get_post_meta( $tome_id, 'yume_numero_suffixe', true ) );
+}
+
+/**
+ * Numéro d'un tome en texte (« 9 », « 26,5 », « 14+ »), vide sans numéro.
+ *
+ * @param float|null $numero  Numéro.
+ * @param string     $suffixe Suffixe (« + », « ++ », « +++ » ou vide).
+ */
+function yume_texte_numero_tome( ?float $numero, string $suffixe = '' ): string {
+	return null === $numero ? '' : numero_fr( $numero ) . $suffixe;
+}
+
+/**
+ * Valeur de tri d'un tome, ou null sans numéro : 14 < 14+ < 14++ < 14,001 < 15. Les numéros sont
+ * arrondis au millième, le suffixe ajoute un dix-millième par « + ». Ne sert qu'à comparer.
+ *
+ * @param int $tome_id ID du tome.
+ */
+function yume_tri_tome( int $tome_id ): ?float {
+	return tri_numero_tome( get_post_meta( $tome_id, 'yume_numero', true ), get_post_meta( $tome_id, 'yume_numero_suffixe', true ) );
+}
+
+/**
+ * Libellé d'un tome : « Tome 9 », « Tome 14+ », « Arc 7 », « Tome EX 2 », « Bonus 1 »… ;
  * forme courte : « T.9 », « A.7 », « EX.2 », « B.1 », « Ch.3 ».
  *
  * @param int  $tome_id ID du tome (ou d'un chapitre : son tome).
@@ -381,7 +437,8 @@ function yume_libelle_tome( int $tome_id, bool $court = false ): string {
 	if ( null === $numero ) {
 		$libelle = $court ? rtrim( $forme[1], '.' ) : $forme[0];
 	} else {
-		$libelle = $court ? $forme[1] . numero_fr( $numero ) : $forme[0] . ' ' . numero_fr( $numero );
+		$texte   = yume_texte_numero_tome( $numero, yume_suffixe_tome( $tome_id ) );
+		$libelle = $court ? $forme[1] . $texte : $forme[0] . ' ' . $texte;
 	}
 	/**
 	 * Filtre le libellé d'un tome.

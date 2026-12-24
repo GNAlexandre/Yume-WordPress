@@ -92,7 +92,7 @@ callbacks, gardés par `function_exists`. Le socle des comptes (`includes/social
 | Type | Libellé | URL publique | `supports` | Statuts utilisés |
 | --- | --- | --- | --- | --- |
 | `yume_oeuvre` | Œuvre / Œuvres | `/oeuvres/{slug}/` ; archive `/oeuvres/` | title, editor, excerpt, thumbnail, comments, custom-fields, revisions | publish, draft |
-| `yume_tome` | Tome / Tomes | `/oeuvres/{oeuvre}/{slug-tome}/` (slug du tome ex. `tome-9`, `arc-7`) | title, editor, excerpt, thumbnail, comments, custom-fields, page-attributes | **draft = planifié non sorti**, future = programmé, publish = sorti |
+| `yume_tome` | Tome / Tomes | `/oeuvres/{oeuvre}/{slug-tome}/` (slug du tome ex. `tome-9`, `arc-7`, `tome-14-plus` pour le tome 14+) | title, editor, excerpt, thumbnail, comments, custom-fields, page-attributes | **draft = planifié non sorti**, future = programmé, publish = sorti |
 | `yume_chapitre` | Chapitre / Chapitres | `/lire/{oeuvre}/{slug-tome}/{numero}/` ; spéciaux `…/{slug}/` (ex. `postface`) | title, editor, comments, custom-fields, page-attributes (menu_order = ordre dans le tome), revisions (depuis 2.9.0 : historique des corrections, vue « Mettre en page ») | draft, future, publish |
 
 Tous `show_in_rest => true`, `rest_base` = `oeuvres`, `tomes`, `chapitres`. `capability_type`
@@ -239,6 +239,8 @@ minuscules ; champ « Lien MangaDex de la série » du formulaire équipe des œ
 de l'écran de l'œuvre dans l'administration).
 
 **`yume_tome`** : `yume_oeuvre_id` (integer, obligatoire) · `yume_numero` (number, ex. 9, 26.5) ·
+`yume_numero_suffixe` (string `''`, `+`, `++`, `+++`, depuis 2.10.0 : tome bonus « 14+ », absente pour un tome ordinaire ;
+`yume_numero` garde le nombre seul, 14 ; deux tomes de même nombre et de suffixes différents sont distincts) ·
 `yume_nature` (string enum `tome`,`arc`,`ex`,`bonus`,`chapitres`) · `yume_lien_pdf` (string url) ·
 `yume_lien_epub` (string url) · `yume_equivalence` (string) · `yume_illustrations` (array<integer>) ·
 `yume_credits` (object{traduction,relecture,edition}) · **planning** : `yume_etape` (string enum
@@ -594,13 +596,17 @@ sur `admin_menu` priorité ≥ 20.
 
 ```php
 yume_setting( string $key, $default = null );
-yume_get_tomes( int $oeuvre_id, array $args = array() ): array;      // WP_Post[] ; args: status ('publish'|'any'), order ('ASC'|'DESC' sur yume_numero), nature
+yume_get_tomes( int $oeuvre_id, array $args = array() ): array;      // WP_Post[] ; args: status ('publish'|'any'), order ('ASC'|'DESC' sur yume_numero puis yume_numero_suffixe), nature
 yume_get_chapitres( int $tome_id, array $args = array() ): array;    // WP_Post[] triés par menu_order, yume_numero, puis yume_sous_numero (parent avant ses parties) ; args: status
 yume_get_oeuvre_id( int $post_id ): int;                              // œuvre d'un tome ou chapitre (ou elle-même)
 yume_get_tome_id( int $chapitre_id ): int;
 yume_chapitre_voisin( int $chapitre_id, string $sens ): ?WP_Post;     // 'prev'|'next', traverse les tomes publiés de l'œuvre
 yume_get_cover_id( int $post_id ): int;                               // couverture du tome, sinon de l'œuvre, sinon 0
-yume_libelle_tome( int $tome_id, bool $court = false ): string;       // « Tome 9 », « Arc 7 », court : « T.9 »
+yume_libelle_tome( int $tome_id, bool $court = false ): string;       // « Tome 9 », « Tome 14+ », « Arc 7 », court : « T.9 »
+yume_lire_numero_tome( $valeur ): ?array;                             // saisie « 14 », « 16,5 », « 14+ » → {numero: float, suffixe: string} ; null si invalide
+yume_suffixe_tome( int $tome_id ): string;                            // '' | '+' | '++' | '+++'
+yume_texte_numero_tome( ?float $numero, string $suffixe = '' ): string; // « 16,5 », « 14+ »
+yume_tri_tome( int $tome_id ): ?float;                                // valeur de tri : 14 < 14+ < 14++ < 15 ; tout tri de tomes passe par elle
 yume_libelle_chapitre( int $chapitre_id ): string;                    // « Chapitre 3 », « Postface », sous-chapitre « Chapitre 2, partie 1 » (filtre yume_libelle_chapitre)
 yume_libelle_partie( int $chapitre_id ): string;                      // sous-chapitre : « Partie 1 » (filtre yume_libelle_partie) ; '' pour un autre chapitre ou contenu
 yume_natures_chapitre(): array;                                       // slug => libellé : chapitre, prologue, interlude, epilogue, postface, bonus, illustrations, sous-chapitre (« Sous-chapitre »)

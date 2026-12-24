@@ -352,7 +352,7 @@ Plusieurs boutons ouvrent la même page :
 ![La page « Nouveau tome » : le tome, l'équipe et le calendrier, puis ce qui sera créé.](images/Main-contenu.png)
 
 1. Dans **Le tome**, choisissez l'**Œuvre**. Elle n'existe pas encore ? Cliquez sur **Créer une nouvelle œuvre**.
-2. Choisissez la **Nature** (Tome, Arc, Tome EX, Bonus…) et le **Numéro**. Un tome intermédiaire peut avoir un numéro comme 26,5.
+2. Choisissez la **Nature** (Tome, Arc, Tome EX, Bonus…) et le **Numéro**. Un tome intermédiaire peut avoir un numéro comme 26,5. Un tome bonus s'écrit avec un ou plusieurs « + » : 14+, puis 14++. Il se range juste après le tome 14.
 3. Si le tome a un titre, remplissez **Titre (facultatif)**.
 4. Choisissez l'**Étape de départ** du planning.
 5. Dans **Équipe et calendrier**, choisissez les responsables (traduction, relecture, édition) et la **Date cible du tome**.

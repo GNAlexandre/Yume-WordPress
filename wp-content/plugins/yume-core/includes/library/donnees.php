@@ -204,7 +204,7 @@ add_action( 'transition_post_status', __NAMESPACE__ . '\\invalider_transition', 
  * @param string    $meta_key  Clé.
  */
 function invalider_meta( $meta_id, $object_id, $meta_key ): void {
-	$cles = array( 'yume_oeuvre_id', 'yume_tome_id', 'yume_numero', 'yume_nature', 'yume_derniere_sortie', 'yume_nb_chapitres', 'yume_nb_mots', 'yume_temps_lecture', 'yume_etape', 'yume_parution', 'yume_chapitres_prevus', 'yume_rythme', '_yume_publication' );
+	$cles = array( 'yume_oeuvre_id', 'yume_tome_id', 'yume_numero', 'yume_numero_suffixe', 'yume_nature', 'yume_derniere_sortie', 'yume_nb_chapitres', 'yume_nb_mots', 'yume_temps_lecture', 'yume_etape', 'yume_parution', 'yume_chapitres_prevus', 'yume_rythme', '_yume_publication' );
 	if ( in_array( $meta_key, $cles, true ) && est_contenu_yume( (int) $object_id ) ) {
 		invalider();
 	}

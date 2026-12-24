@@ -210,8 +210,8 @@ if ( $yume_tome ) {
 							</p>
 							<p class="yn-publish__champ">
 								<label for="yn-publish-numero" class="yn-label"><?php esc_html_e( 'Numéro', 'yume-core' ); ?></label>
-								<input id="yn-publish-numero" name="numero" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" value="<?php echo esc_attr( (string) $v['numero'] ); ?>" data-yn-numero aria-describedby="yn-publish-numero-aide">
-								<span id="yn-publish-numero-aide" class="yn-visually-hidden"><?php esc_html_e( 'Un nombre : 10, ou 26,5 pour un tome intermédiaire.', 'yume-core' ); ?></span>
+								<input id="yn-publish-numero" name="numero" type="text" pattern="<?php echo esc_attr( \Yume\Core\Core\MOTIF_NUMERO_TOME ); ?>" maxlength="12" value="<?php echo esc_attr( (string) $v['numero'] ); ?>" data-yn-numero aria-describedby="yn-publish-numero-aide">
+								<span id="yn-publish-numero-aide" class="yn-visually-hidden"><?php esc_html_e( 'Un nombre : 10, 26,5 pour un tome intermédiaire, 14+ ou 14++ pour un tome bonus.', 'yume-core' ); ?></span>
 							</p>
 							<p class="yn-publish__champ yn-publish__champ--4">
 								<label for="yn-publish-titre" class="yn-label"><?php esc_html_e( 'Titre (facultatif)', 'yume-core' ); ?></label>

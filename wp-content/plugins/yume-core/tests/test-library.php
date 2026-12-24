@@ -2283,7 +2283,8 @@ yume_tl_test(
 		yume_assert_true( wp_script_is( 'yume-debut-lecture', 'enqueued' ), 'script des positions locales' );
 		yume_assert_contains( 'href="' . esc_url( get_permalink( $s['d'][0] ) ) . '">Commencer la lecture', yume_tl_rendu( 'tome-header', array(), $s['t2'] ), 'tome sans galerie : chapitre 1' );
 		$liste = yume_tl_rendu( 'tome-list', array(), $s['o'] );
-		yume_assert_contains( 'href="' . esc_url( $url ) . '" data-yn-debut-chapitre="' . $c1 . '"', $liste, 'ligne du tome 1 : Lire en ligne → Illustrations' );
+		// Depuis WordPress 7.2, wp_kses() range les attributs par ordre alphabétique : ordre indifférent.
+		yume_assert_true( 1 === preg_match( '/<a (?=[^>]*href="' . preg_quote( esc_url( $url ), '/' ) . '")(?=[^>]*data-yn-debut-chapitre="' . preg_quote( $c1, '/' ) . '")/', $liste ), 'ligne du tome 1 : Lire en ligne → Illustrations' );
 
 		// Membre sans position : Illustrations ; position dans le tome 2 : tome 1 toujours par les illustrations.
 		$u = yume_factory_user();

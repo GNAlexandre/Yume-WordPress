@@ -172,7 +172,7 @@ function afficher_colonne( $colonne, $post_id ): void {
 		case 'yume_numero':
 			$numero = numero_ou_null( get_post_meta( $post_id, 'yume_numero', true ) );
 			$nature = (string) get_post_meta( $post_id, 'yume_nature', true );
-			echo null === $numero ? '—' : esc_html( numero_fr( $numero ) );
+			echo null === $numero ? '—' : esc_html( CPT_TOME === $type ? yume_texte_numero_tome( $numero, yume_suffixe_tome( $post_id ) ) : numero_fr( $numero ) );
 			if ( CPT_TOME === $type && 'tome' !== $nature ) {
 				$natures = yume_natures_tome();
 				echo ' <span class="yume-etat">' . esc_html( $natures[ $nature ] ?? $nature ) . '</span>';
@@ -353,10 +353,16 @@ function clauses_tri( $clauses, $query ) {
 		return "( {$expr} IS NULL OR {$expr} = '' ) ASC";
 	};
 
+	// Tomes bonus : 14, 14+, 14++ (longueur du suffixe, 0 sans suffixe).
+	$rang_suffixe = static function ( string $alias ): string {
+		return "LENGTH( COALESCE( {$alias}.meta_value, '' ) )";
+	};
+
 	switch ( $tri ) {
 		case 'yume_numero':
 			$clauses['join']   .= $jointer( 'yume_tri_n', 'yume_numero' );
-			$clauses['orderby'] = $vide( 'yume_tri_n.meta_value' ) . ", ( yume_tri_n.meta_value + 0 ) {$sens}, {$wpdb->posts}.menu_order ASC, {$wpdb->posts}.post_date DESC";
+			$clauses['join']   .= $jointer( 'yume_tri_s', 'yume_numero_suffixe' );
+			$clauses['orderby'] = $vide( 'yume_tri_n.meta_value' ) . ", ( yume_tri_n.meta_value + 0 ) {$sens}, " . $rang_suffixe( 'yume_tri_s' ) . " {$sens}, {$wpdb->posts}.menu_order ASC, {$wpdb->posts}.post_date DESC";
 			break;
 		case 'yume_date_cible':
 		case 'yume_derniere_sortie':
@@ -376,7 +382,8 @@ function clauses_tri( $clauses, $query ) {
 			$clauses['join']   .= $jointer( 'yume_tri_o', 'yume_oeuvre_id' );
 			$clauses['join']   .= " LEFT JOIN {$wpdb->posts} AS yume_tri_op ON ( yume_tri_op.ID = CAST( yume_tri_o.meta_value AS UNSIGNED ) )";
 			$clauses['join']   .= $jointer( 'yume_tri_n', 'yume_numero' );
-			$clauses['orderby'] = "( yume_tri_op.post_title IS NULL ) ASC, yume_tri_op.post_title {$sens}, ( yume_tri_n.meta_value + 0 ) ASC, {$wpdb->posts}.menu_order ASC";
+			$clauses['join']   .= $jointer( 'yume_tri_s', 'yume_numero_suffixe' );
+			$clauses['orderby'] = "( yume_tri_op.post_title IS NULL ) ASC, yume_tri_op.post_title {$sens}, ( yume_tri_n.meta_value + 0 ) ASC, " . $rang_suffixe( 'yume_tri_s' ) . " ASC, {$wpdb->posts}.menu_order ASC";
 			break;
 		case 'yume_tome':
 			// Œuvre, puis numéro du tome, puis numéro du chapitre.
@@ -384,8 +391,9 @@ function clauses_tri( $clauses, $query ) {
 			$clauses['join']   .= " LEFT JOIN {$wpdb->posts} AS yume_tri_op ON ( yume_tri_op.ID = CAST( yume_tri_o.meta_value AS UNSIGNED ) )";
 			$clauses['join']   .= $jointer( 'yume_tri_t', 'yume_tome_id' );
 			$clauses['join']   .= $jointer( 'yume_tri_tn', 'yume_numero', 'CAST( yume_tri_t.meta_value AS UNSIGNED )' );
+			$clauses['join']   .= $jointer( 'yume_tri_ts', 'yume_numero_suffixe', 'CAST( yume_tri_t.meta_value AS UNSIGNED )' );
 			$clauses['join']   .= $jointer( 'yume_tri_n', 'yume_numero' );
-			$clauses['orderby'] = "( yume_tri_op.post_title IS NULL ) ASC, yume_tri_op.post_title {$sens}, ( yume_tri_tn.meta_value + 0 ) {$sens}, {$wpdb->posts}.menu_order ASC, ( yume_tri_n.meta_value + 0 ) ASC";
+			$clauses['orderby'] = "( yume_tri_op.post_title IS NULL ) ASC, yume_tri_op.post_title {$sens}, ( yume_tri_tn.meta_value + 0 ) {$sens}, " . $rang_suffixe( 'yume_tri_ts' ) . " {$sens}, {$wpdb->posts}.menu_order ASC, ( yume_tri_n.meta_value + 0 ) ASC";
 			break;
 	}
 	return $clauses;

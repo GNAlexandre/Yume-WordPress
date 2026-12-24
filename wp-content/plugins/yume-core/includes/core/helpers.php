@@ -37,6 +37,9 @@ const OPTION_REGLAGES = 'yume_reglages';
 /** Groupe de cache non persistant : état propre à la requête en cours. */
 const CACHE_REQUETE = 'yume_core_requete';
 
+/** Saisie d'un numéro de tome (attribut pattern) : 14, 16,5, 16.5, 14+, 14++. */
+const MOTIF_NUMERO_TOME = '[0-9]+([.,][0-9]+)?[ ]*[+]{0,3}';
+
 /** Vitesse de lecture retenue pour le temps de lecture (mots par minute). */
 const MOTS_PAR_MINUTE = 230;
 
@@ -119,6 +122,27 @@ function numero_ou_null( $valeur ): ?float {
 		return null;
 	}
 	return round( (float) $valeur, 3 );
+}
+
+/**
+ * Suffixe d'un numéro de tome : un à trois « + », ou vide.
+ *
+ * @param mixed $valeur Valeur brute.
+ */
+function san_suffixe_tome( $valeur ): string {
+	$valeur = is_string( $valeur ) ? trim( $valeur ) : '';
+	return preg_match( '/^\+{1,3}$/', $valeur ) ? $valeur : '';
+}
+
+/**
+ * Valeur de tri d'un numéro de tome et de son suffixe (voir yume_tri_tome()).
+ *
+ * @param mixed $numero  Méta yume_numero.
+ * @param mixed $suffixe Méta yume_numero_suffixe.
+ */
+function tri_numero_tome( $numero, $suffixe ): ?float {
+	$numero = numero_ou_null( $numero );
+	return null === $numero ? null : round( $numero + strlen( san_suffixe_tome( $suffixe ) ) / 10000, 4 );
 }
 
 /**

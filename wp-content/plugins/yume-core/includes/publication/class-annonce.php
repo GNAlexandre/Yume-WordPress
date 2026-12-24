@@ -164,7 +164,7 @@ final class Annonce {
 	 */
 	private static function numero_texte( int $tome_id ): string {
 		$numero = get_post_meta( $tome_id, 'yume_numero', true );
-		return is_numeric( $numero ) ? str_replace( '.', ',', rtrim( rtrim( number_format( (float) $numero, 3, '.', '' ), '0' ), '.' ) ) : '';
+		return is_numeric( $numero ) ? yume_texte_numero_tome( (float) $numero, yume_suffixe_tome( $tome_id ) ) : '';
 	}
 
 	/**
@@ -456,8 +456,9 @@ final class Annonce {
 		if ( '' === $ancien || $ancien === $nouveau ) {
 			return $contenu;
 		}
-		// Le lien peut avoir été enregistré échappé (&#038;), normalisé par kses (&amp;) ou brut.
-		$formes = array_unique( array( esc_url( $ancien ), esc_attr( $ancien ), str_replace( '&', '&amp;', $ancien ), $ancien ) );
+		// Le lien peut avoir été enregistré échappé (&#038;), normalisé par kses (&amp;, ou &#38; depuis
+		// WordPress 7.2) ou brut.
+		$formes = array_unique( array( esc_url( $ancien ), str_replace( '&', '&#38;', $ancien ), esc_attr( $ancien ), str_replace( '&', '&amp;', $ancien ), $ancien ) );
 		return str_replace( $formes, esc_url( $nouveau ), $contenu );
 	}
 

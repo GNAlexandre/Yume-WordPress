@@ -540,15 +540,6 @@ function message_etat_oeuvre( int $oeuvre_id, array $resultat ): string {
  */
 
 /**
- * Valeur numérique d'un numéro de tome, ou null.
- *
- * @param mixed $numero Méta yume_numero.
- */
-function numero_tome_tri( $numero ): ?float {
-	return is_numeric( $numero ) ? (float) $numero : null;
-}
-
-/**
  * Tomes vivants de plusieurs œuvres en une seule requête (méta en cache), triés comme
  * yume_get_tomes() (numéro, ordre, date, ID) : œuvre => WP_Post[].
  *
@@ -584,8 +575,8 @@ function tomes_des_oeuvres( array $oeuvre_ids ): array {
 		usort(
 			$liste,
 			static function ( \WP_Post $a, \WP_Post $b ): int {
-				$na = numero_tome_tri( get_post_meta( $a->ID, 'yume_numero', true ) );
-				$nb = numero_tome_tri( get_post_meta( $b->ID, 'yume_numero', true ) );
+				$na = yume_tri_tome( $a->ID );
+				$nb = yume_tri_tome( $b->ID );
 				if ( $na !== $nb ) {
 					if ( null === $na || null === $nb ) {
 						return null === $na ? 1 : -1;

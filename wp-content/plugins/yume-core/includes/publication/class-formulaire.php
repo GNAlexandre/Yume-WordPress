@@ -745,7 +745,7 @@ final class Formulaire {
 		return array(
 			'oeuvre_id'   => (int) get_post_meta( $tome->ID, 'yume_oeuvre_id', true ),
 			'nature'      => '' === $nature ? 'tome' : $nature,
-			'numero'      => is_numeric( $numero ) ? str_replace( '.', ',', rtrim( rtrim( number_format( (float) $numero, 3, '.', '' ), '0' ), '.' ) ) : '',
+			'numero'      => is_numeric( $numero ) ? yume_texte_numero_tome( (float) $numero, yume_suffixe_tome( (int) $tome->ID ) ) : '',
 			'titre'       => (string) ( $meta['titre'] ?? '' ),
 			'date_sortie' => 'future' === $tome->post_status ? substr( str_replace( ' ', 'T', $tome->post_date ), 0, 16 ) : (string) ( $meta['date_sortie'] ?? '' ),
 		);
@@ -816,7 +816,7 @@ final class Formulaire {
 					'rythme'           => Service::rythme_texte( (int) $tome->ID ),
 					'sans_annonce'     => Service::sans_annonce_par_defaut( $tome ),
 					'lien'             => 'publish' === $tome->post_status ? (string) get_permalink( $tome ) : '',
-					'tri'              => (float) get_post_meta( $tome->ID, 'yume_numero', true ),
+					'tri'              => (float) yume_tri_tome( (int) $tome->ID ),
 				)
 			);
 		}
